@@ -1,0 +1,659 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1.0">
+<title>Interactive Simulation of FeRAM Memory Cell Operation</title>
+
+<style>
+*{
+    margin:0;
+    padding:0;
+    box-sizing:border-box;
+}
+
+body{
+    font-family:Segoe UI,Arial,sans-serif;
+    background:linear-gradient(135deg,#020617,#0f172a,#1e293b);
+    color:white;
+    text-align:center;
+    min-height:100vh;
+    padding:20px;
+}
+
+h1{
+    color:#38bdf8;
+    font-size:42px;
+    margin-bottom:6px;
+    text-shadow:0 0 18px rgba(56,189,248,0.35);
+}
+
+p{
+    color:#cbd5e1;
+    margin-bottom:24px;
+    max-width:860px;
+    margin-left:auto;
+    margin-right:auto;
+}
+
+.container{
+    max-width:1200px;
+    margin:auto;
+    background:rgba(255,255,255,0.05);
+    border-radius:28px;
+    padding:28px;
+    box-shadow:0 30px 70px rgba(15,23,42,0.35);
+    -webkit-backdrop-filter: blur(18px);
+    backdrop-filter: blur(18px);
+}
+
+.inputBox{
+    display:flex;
+    flex-wrap:wrap;
+    justify-content:center;
+    gap:14px;
+    margin-bottom:24px;
+}
+
+input{
+    padding:14px 20px;
+    font-size:16px;
+    border:none;
+    border-radius:16px;
+    background:rgba(255,255,255,0.1);
+    color:white;
+    outline:none;
+    transition:background 0.25s ease, box-shadow 0.25s ease;
+    min-width:300px;
+}
+
+input:focus{
+    background:rgba(255,255,255,0.2);
+    box-shadow:0 0 0 2px rgba(56,189,248,0.3);
+}
+
+.powerToggle{
+    padding:14px 24px;
+    font-size:16px;
+    font-weight:700;
+    border:none;
+    border-radius:16px;
+    cursor:pointer;
+    color:white;
+    transition: transform 0.25s ease, box-shadow 0.25s ease, background 0.25s ease;
+    min-width:170px;
+    background:#22c55e;
+}
+
+.store{
+    padding:14px 24px;
+    font-size:16px;
+    font-weight:700;
+    border:none;
+    border-radius:16px;
+    cursor:pointer;
+    color:white;
+    background:#3b82f6;
+    transition: transform 0.25s ease, box-shadow 0.25s ease, background 0.25s ease;
+    min-width:120px;
+}
+
+.clear{
+    padding:14px 24px;
+    font-size:16px;
+    font-weight:700;
+    border:none;
+    border-radius:16px;
+    cursor:pointer;
+    color:white;
+    background:#f59e0b;
+    transition: transform 0.25s ease, box-shadow 0.25s ease, background 0.25s ease;
+    min-width:100px;
+}
+
+.powerToggle.off{
+    background:#ef4444;
+}
+
+.powerToggle:hover{
+    transform: translateY(-2px);
+    box-shadow:0 14px 32px rgba(34,197,94,0.18);
+}
+
+.store:hover{
+    transform: translateY(-2px);
+    box-shadow:0 14px 32px rgba(59,130,246,0.18);
+}
+
+.clear:hover{
+    transform: translateY(-2px);
+    box-shadow:0 14px 32px rgba(245,158,11,0.18);
+}
+
+.powerToggle.off:hover{
+    box-shadow:0 14px 32px rgba(239,68,68,0.18);
+}
+
+body.power-off{
+    filter: brightness(0.7) contrast(0.9);
+    transition: filter 0.5s ease;
+}
+
+body.power-on{
+    filter: brightness(1) contrast(1);
+    transition: filter 0.5s ease;
+}
+
+input:disabled,
+button:disabled{
+    opacity:0.5;
+    cursor:not-allowed;
+    pointer-events:none;
+}
+
+.nonVolatileMessage{
+    margin-top:20px;
+    font-size:1.1rem;
+    color:#f59e0b;
+    font-weight:600;
+    opacity:0;
+    transition:opacity 0.5s ease;
+}
+
+.nonVolatileMessage.show{
+    opacity:1;
+}
+
+.statusCards{
+    display:grid;
+    grid-template-columns:repeat(auto-fit,minmax(180px,1fr));
+    gap:16px;
+    margin-bottom:24px;
+}
+
+.statusCard{
+    background:rgba(255,255,255,0.06);
+    border:1px solid rgba(148,163,184,0.16);
+    padding:18px 20px;
+    border-radius:18px;
+    text-align:left;
+    box-shadow:0 10px 35px rgba(15,23,42,0.18);
+}
+
+.statusCard span{
+    display:block;
+    color:#94a3b8;
+    font-size:0.95rem;
+    margin-bottom:8px;
+}
+
+.statusCard strong{
+    display:block;
+    font-size:2.05rem;
+    color:#fff;
+    line-height:1;
+}
+
+.diagram{
+    background:rgba(255,255,255,0.06);
+    border-radius:24px;
+    padding:24px;
+    box-shadow:0 18px 45px rgba(15,23,42,0.22);
+    margin-bottom:24px;
+}
+
+.diagram h2{
+    color:#38bdf8;
+    margin-bottom:20px;
+}
+
+.svgShell{
+    overflow-x:auto;
+    padding-bottom:18px;
+}
+
+#ferroSVG{
+    width:100%;
+    min-height:260px;
+    max-height:360px;
+    display:block;
+}
+
+#topPlate,
+#bottomPlate{
+    fill:#94a3b8;
+    transition:fill 0.3s ease, filter 0.3s ease;
+}
+
+#topPlate.active,
+#bottomPlate.active{
+    fill:#22d3ee;
+    filter: drop-shadow(0 0 30px rgba(34,211,238,0.45));
+}
+
+#dielectric{
+    fill:rgba(59,130,246,0.18);
+    filter: drop-shadow(0 0 20px rgba(59,130,246,0.18));
+    transition: width 0.35s ease, x 0.35s ease;
+}
+
+.dipole-group line{
+    stroke-width:3.5;
+    stroke-linecap:round;
+    transition: y1 0.35s ease, y2 0.35s ease, stroke 0.35s ease;
+}
+
+.dipole-group circle{
+    transition: fill 0.35s ease, r 0.35s ease, filter 0.35s ease;
+}
+
+.dipole-0 .dipole-line{
+    stroke:#38bdf8;
+}
+
+.dipole-0 .dipole-dot{
+    fill:#38bdf8;
+    filter: drop-shadow(0 0 18px rgba(56,189,248,0.3));
+}
+
+.dipole-1 .dipole-line{
+    stroke:#f87171;
+}
+
+.dipole-1 .dipole-dot{
+    fill:#f87171;
+    filter: drop-shadow(0 0 18px rgba(248,113,113,0.4));
+}
+
+.dipole-label{
+    fill:#cbd5e1;
+    font-size:10px;
+}
+
+.diagramInfo{
+    margin-top:18px;
+    display:grid;
+    gap:10px;
+    text-align:left;
+    max-width:1000px;
+    margin-left:auto;
+    margin-right:auto;
+}
+
+.diagramInfo p{
+    color:#cbd5e1;
+    font-size:0.95rem;
+}
+
+.diagramInfo strong{
+    color:#fff;
+}
+
+.storageGrid{
+    display:grid;
+    grid-template-columns:repeat(auto-fit,minmax(110px,1fr));
+    gap:14px;
+}
+
+.storageCell{
+    background:rgba(255,255,255,0.06);
+    border:1px solid rgba(148,163,184,0.14);
+    padding:16px;
+    border-radius:18px;
+    min-height:120px;
+    display:flex;
+    flex-direction:column;
+    justify-content:center;
+    align-items:center;
+    transition:transform 0.25s ease, background 0.25s ease, border-color 0.25s ease;
+}
+
+.storageCell:hover{
+    transform:translateY(-3px);
+}
+
+.storageCell.positive{
+    background:rgba(34,197,94,0.12);
+    border-color:rgba(34,197,94,0.25);
+}
+
+.storageCell.negative{
+    background:rgba(248,113,113,0.12);
+    border-color:rgba(248,113,113,0.25);
+}
+
+.storageValue{
+    font-size:1.9rem;
+    font-weight:800;
+    letter-spacing:0.02em;
+}
+
+.storageLabel{
+    margin-top:8px;
+    color:#94a3b8;
+    font-size:0.85rem;
+}
+
+.footer{
+    margin-top:24px;
+    color:#64748b;
+    font-size:0.95rem;
+}
+
+@keyframes pulse-text{
+    0%,100%{text-shadow:0 0 10px rgba(56,189,248,0.3);}
+    50%{text-shadow:0 0 18px rgba(34,197,94,0.55);}
+}
+
+@media(max-width:720px){
+    h1{font-size:34px;}
+    .container{padding:20px;}
+    .diagram{padding:18px;}
+}
+</style>
+</head>
+<body>
+
+<h1>Interactive Simulation of FeRAM Memory Cell Operation</h1>
+
+
+<div class="container">
+    <div class="inputBox">
+        <input id="dataInput" type="text" placeholder="Enter text, decimal numbers, or binary digits (e.g. HELLO, 50, or 101011)">
+        <button class="store" onclick="processInput()">Store Data</button>
+        <button class="clear" onclick="clearData()">Clear</button>
+        <button class="powerToggle" id="powerToggle" onclick="togglePower()">Power ON</button>
+    </div>
+
+    <div class="statusCards">
+        <div class="statusCard">
+            <span>Input Type</span>
+            <strong id="inputType">None</strong>
+        </div>
+        <div class="statusCard">
+            <span>Original Input</span>
+            <strong id="originalInput">—</strong>
+        </div>
+        <div class="statusCard">
+            <span>Total Bit Domains</span>
+            <strong id="dipoleCount">0</strong>
+        </div>
+        <div class="statusCard">
+            <span>Polarization</span>
+            <strong id="polarizationState">Neutral</strong>
+        </div>
+        <div class="statusCard">
+            <span>Binary Length</span>
+            <strong id="binaryLength">0</strong>
+        </div>
+    </div>
+
+    <div class="diagram">
+        <h2>Ferroelectric Material Polarization</h2>
+        <div class="svgShell">
+            <svg id="ferroSVG" viewBox="0 0 560 260" preserveAspectRatio="xMidYMid meet">
+                <rect id="topPlate" x="40" y="40" width="480" height="16" rx="8" />
+                <rect id="bottomPlate" x="40" y="204" width="480" height="16" rx="8" />
+                <rect id="dielectric" x="60" y="62" width="440" height="132" rx="20" />
+                <g id="dipoleGroup" class="dipole-group"></g>
+                <text x="50%" y="26" text-anchor="middle" fill="#cbd5e1" font-size="12">Top Plate (+)</text>
+                <text x="50%" y="240" text-anchor="middle" fill="#cbd5e1" font-size="12">Bottom Plate (-)</text>
+            </svg>
+        </div>
+
+        <div class="diagramInfo">
+            <p><strong id="fullBinary">Full binary data will appear here.</strong></p>
+            <p id="storageDirection">Each dipole domain is created from one binary bit. 0 = upward positive polarization, 1 = downward negative polarization.</p>
+            <p class="nonVolatileMessage" id="nonVolatileMessage">Non-Volatile Memory Retained: FeRAM polarization states are preserved without power.</p>
+        </div>
+    </div>
+
+    <div class="storageGrid" id="storageGrid" aria-live="polite"></div>
+</div>
+
+<div class="footer">The simulator automatically expands the ferroelectric layer for each new bit and uses glassmorphism styling for engineering presentation.</div>
+
+<script>
+let memoryBits = [];
+let powerOn = false; // FeRAM retains data without power, so power state controls UI and input only
+
+// FeRAM (Ferroelectric RAM) is a non-volatile memory technology that retains data without power.
+// The ferroelectric material's polarization states are locked in place, simulating real FeRAM behavior.
+// When power is OFF, input is disabled, but stored dipoles remain visible to show retention.
+
+function textToBinary(text) {
+    let binary = "";
+    for (let i = 0; i < text.length; i++) {
+        binary += text.charCodeAt(i).toString(2).padStart(8, '0');
+    }
+    return binary;
+}
+
+function decimalToBinary(decimalString) {
+    // Decimal-to-binary conversion mode: convert the full decimal number directly.
+    return BigInt(decimalString).toString(2);
+}
+
+function processInput() {
+    if (!powerOn) {
+        alert('Power is OFF. Turn on power to store new data. FeRAM retains previous data non-volatily.');
+        return;
+    }
+
+    const rawInput = document.getElementById('dataInput').value.trim();
+    if (!rawInput) {
+        alert('Please enter text or binary digits to see the FeRAM dipoles update.');
+        return;
+    }
+
+    const cleaned = rawInput.replace(/\s+/g, '');
+    let inputType = 'Text';
+    let convertedBinary = '';
+
+    // Binary mode: pure binary digits are used directly without conversion.
+    if (/^[01]+$/.test(cleaned)) {
+        inputType = 'Binary';
+        convertedBinary = cleaned;
+    }
+    // Decimal mode: only digits 0-9 and not a pure binary string.
+    else if (/^\d+$/.test(cleaned)) {
+        inputType = 'Decimal Number';
+        convertedBinary = decimalToBinary(cleaned);
+    }
+    // ASCII text conversion mode: any mixed or text input uses character codes.
+    else {
+        inputType = 'Text';
+        convertedBinary = textToBinary(rawInput);
+    }
+
+    if (convertedBinary.length === 0) {
+        alert('No binary data could be generated from the input.');
+        return;
+    }
+
+    memoryBits = convertedBinary.split('');
+    renderDipoles(memoryBits);
+    renderStorageGrid(memoryBits);
+    updateStatus(rawInput, inputType, convertedBinary);
+}
+
+function clearData() {
+    if (!powerOn) {
+        alert('Power is OFF. Cannot clear data while power is off.');
+        return;
+    }
+
+    document.getElementById('dataInput').value = '';
+    memoryBits = [];
+    renderDipoles(memoryBits);
+    renderStorageGrid(memoryBits);
+    updateStatus('', 'None', '');
+}
+
+function togglePower() {
+    powerOn = !powerOn;
+    // FeRAM (Ferroelectric RAM) is non-volatile: it retains polarization states without power.
+    // When power is OFF, we disable input but keep dipoles visible to demonstrate retention.
+    updatePowerUI();
+}
+
+function updatePowerUI() {
+    const body = document.body;
+    const toggleBtn = document.getElementById('powerToggle');
+    const nonVolatileMessage = document.getElementById('nonVolatileMessage');
+    const dataInput = document.getElementById('dataInput');
+    const storeBtn = document.getElementById('store');
+    const clearBtn = document.getElementById('clear');
+
+    if (powerOn) {
+        body.classList.remove('power-off');
+        body.classList.add('power-on');
+        toggleBtn.textContent = 'Power ON';
+        toggleBtn.classList.remove('off');
+        dataInput.disabled = false;
+        storeBtn.disabled = false;
+        clearBtn.disabled = false;
+        nonVolatileMessage.classList.remove('show');
+    } else {
+        body.classList.remove('power-on');
+        body.classList.add('power-off');
+        toggleBtn.textContent = 'Power OFF';
+        toggleBtn.classList.add('off');
+        dataInput.disabled = true;
+        storeBtn.disabled = true;
+        clearBtn.disabled = true;
+        nonVolatileMessage.classList.add('show');
+        // FeRAM retains data: do not clear memoryBits or dipoles
+    }
+}
+
+function updateStatus(originalInput, inputType, fullBinary) {
+    const count = memoryBits.length;
+    const ones = memoryBits.filter(bit => bit === '1').length;
+    const zeros = count - ones;
+    const overall = ones > zeros ? 'Negative' : zeros > ones ? 'Positive' : 'Balanced';
+
+    document.getElementById('inputType').textContent = inputType || 'None';
+    document.getElementById('originalInput').textContent = originalInput || '—';
+    document.getElementById('dipoleCount').textContent = count;
+    document.getElementById('binaryLength').textContent = fullBinary ? fullBinary.length : 0;
+    document.getElementById('polarizationState').textContent = `${overall} (${ones} ↓, ${zeros} ↑)`;
+    document.getElementById('fullBinary').textContent = fullBinary || 'Full binary data will appear here.';
+    document.getElementById('storageDirection').textContent = `Binary bits control each ferroelectric domain. 0 = upward positive polarization, 1 = downward negative polarization.`;
+}
+
+function renderDipoles(bits) {
+    const svg = document.getElementById('ferroSVG');
+    const group = document.getElementById('dipoleGroup');
+    const topPlate = document.getElementById('topPlate');
+    const bottomPlate = document.getElementById('bottomPlate');
+    const dielectric = document.getElementById('dielectric');
+
+    const bitCount = bits.length;
+    const minWidth = 560;
+    const extraWidth = Math.max(0, bitCount * 18 - 120);
+    const totalWidth = minWidth + extraWidth;
+    const dielectricInset = 60;
+    const dielectricWidth = Math.max(440, totalWidth - dielectricInset * 2);
+
+    svg.setAttribute('viewBox', `0 0 ${totalWidth} 260`);
+    topPlate.setAttribute('width', totalWidth - 80);
+    bottomPlate.setAttribute('width', totalWidth - 80);
+    dielectric.setAttribute('width', dielectricWidth);
+
+    clearElement(group);
+
+    const spacing = dielectricWidth / Math.max(bitCount, 1);
+    const dotY = 125;
+
+    bits.forEach((bit, index) => {
+        const xCenter = dielectricInset + spacing * index + spacing / 2;
+        const isOne = bit === '1';
+        const y1 = dotY;
+        const y2 = isOne ? dotY + 48 : dotY - 48;
+
+        const dipole = document.createElementNS('http://www.w3.org/2000/svg', 'g');
+        dipole.setAttribute('class', `dipole dipole-${bit}`);
+        dipole.setAttribute('transform', `translate(${xCenter},0)`);
+
+        const line = document.createElementNS('http://www.w3.org/2000/svg', 'line');
+        line.setAttribute('class', 'dipole-line');
+        line.setAttribute('x1', '0');
+        line.setAttribute('y1', y1.toString());
+        line.setAttribute('x2', '0');
+        line.setAttribute('y2', y2.toString());
+
+        const dot = document.createElementNS('http://www.w3.org/2000/svg', 'circle');
+        dot.setAttribute('class', 'dipole-dot');
+        dot.setAttribute('cx', '0');
+        dot.setAttribute('cy', dotY.toString());
+        dot.setAttribute('r', '6');
+
+        const label = document.createElementNS('http://www.w3.org/2000/svg', 'text');
+        label.setAttribute('class', 'dipole-label');
+        label.setAttribute('x', '0');
+        label.setAttribute('y', (dotY + 36).toString());
+        label.setAttribute('text-anchor', 'middle');
+        label.textContent = bit;
+
+        dipole.appendChild(line);
+        dipole.appendChild(dot);
+        dipole.appendChild(label);
+        group.appendChild(dipole);
+    });
+
+    topPlate.classList.add('active');
+    bottomPlate.classList.add('active');
+    clearTimeout(window.plateGlowTimeout);
+    window.plateGlowTimeout = setTimeout(() => {
+        topPlate.classList.remove('active');
+        bottomPlate.classList.remove('active');
+    }, 900);
+}
+
+function renderStorageGrid(bits) {
+    const grid = document.getElementById('storageGrid');
+    clearElement(grid);
+
+    bits.forEach((bit, index) => {
+        const cell = document.createElement('div');
+        cell.className = `storageCell ${bit === '1' ? 'negative' : 'positive'}`;
+
+        const value = document.createElement('div');
+        value.className = 'storageValue';
+        value.textContent = bit;
+
+        const label = document.createElement('div');
+        label.className = 'storageLabel';
+        label.textContent = `Domain ${index + 1}`;
+
+        const state = document.createElement('div');
+        state.className = 'storageLabel';
+        state.textContent = bit === '1' ? 'Negative polarization' : 'Positive polarization';
+
+        cell.appendChild(value);
+        cell.appendChild(label);
+        cell.appendChild(state);
+        grid.appendChild(cell);
+    });
+}
+
+function clearElement(element) {
+    while (element.firstChild) {
+        element.removeChild(element.firstChild);
+    }
+}
+
+updateStatus('', 'None', '');
+updatePowerUI();
+
+// Add Enter key support for input field
+document.getElementById('dataInput').addEventListener('keypress', function(e) {
+    if (e.key === 'Enter') {
+        processInput();
+    }
+});
+</script>
+
+</body>
+</html>

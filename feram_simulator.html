@@ -1,0 +1,826 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+<title>Advanced FeRAM Memory Cell Simulator</title>
+
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+
+<style>
+
+*{
+    margin:0;
+    padding:0;
+    box-sizing:border-box;
+}
+
+body{
+    background:#0b1020;
+    color:white;
+    font-family:Arial, sans-serif;
+    overflow-x:hidden;
+}
+
+header{
+    background:linear-gradient(90deg,#141e30,#243b55);
+    padding:20px;
+    text-align:center;
+    border-bottom:2px solid cyan;
+}
+
+header h1{
+    font-size:34px;
+    color:cyan;
+}
+
+header p{
+    margin-top:10px;
+    color:#d1d1d1;
+}
+
+.dashboard{
+    display:grid;
+    grid-template-columns:repeat(2,1fr);
+    gap:20px;
+    padding:20px;
+}
+
+.panel{
+    background:#151d35;
+    border-radius:15px;
+    padding:20px;
+    box-shadow:0 0 20px rgba(0,255,255,0.2);
+    border:1px solid rgba(0,255,255,0.2);
+}
+
+.panel h2{
+    color:#00eaff;
+    margin-bottom:15px;
+}
+
+.controls{
+    text-align:center;
+    margin-top:20px;
+}
+
+button{
+    border:none;
+    padding:12px 18px;
+    margin:8px;
+    border-radius:10px;
+    cursor:pointer;
+    font-size:16px;
+    transition:0.3s;
+}
+
+button:hover{
+    transform:scale(1.08);
+}
+
+.write1{
+    background:#22c55e;
+    color:white;
+}
+
+.write0{
+    background:#ef4444;
+    color:white;
+}
+
+.read{
+    background:#3b82f6;
+    color:white;
+}
+
+.power{
+    background:#f59e0b;
+    color:white;
+}
+
+.reset{
+    background:#8b5cf6;
+    color:white;
+}
+
+canvas{
+    background:#0d1325;
+    border-radius:12px;
+    border:1px solid rgba(255,255,255,0.2);
+}
+
+.stats{
+    display:grid;
+    grid-template-columns:repeat(2,1fr);
+    gap:15px;
+}
+
+.stat-box{
+    background:#1d2745;
+    padding:18px;
+    border-radius:10px;
+    text-align:center;
+}
+
+.stat-box h3{
+    color:cyan;
+}
+
+.stat-box p{
+    font-size:22px;
+    margin-top:10px;
+}
+
+.explanation{
+    background:#141b2d;
+    padding:20px;
+    border-radius:15px;
+    margin:20px;
+}
+
+.explanation h2{
+    color:cyan;
+    margin-bottom:10px;
+}
+
+.explanation ul{
+    margin-left:25px;
+    line-height:2;
+}
+
+.footer{
+    text-align:center;
+    padding:20px;
+    color:#aaa;
+}
+
+@media(max-width:900px){
+    .dashboard{
+        grid-template-columns:1fr;
+    }
+}
+
+</style>
+</head>
+
+<body>
+
+<header>
+    <h1>Advanced FeRAM Memory Cell Simulator</h1>
+    <p>
+        Interactive Simulation of Ferroelectric RAM (FeRAM)
+        Memory Cell Operation
+    </p>
+</header>
+
+<div class="dashboard">
+
+    <!-- Module 1 -->
+    <div class="panel">
+        <h2>1. FeRAM Cell Structure</h2>
+
+        <canvas id="feramCanvas"
+        width="500"
+        height="300"></canvas>
+
+        <div class="controls">
+            <button class="write1"
+            onclick="writeBit(1)">
+            Write 1
+            </button>
+
+            <button class="write0"
+            onclick="writeBit(0)">
+            Write 0
+            </button>
+
+            <button class="read"
+            onclick="readCell()">
+            Read Cell
+            </button>
+
+            <button class="power"
+            onclick="togglePower()">
+            Power OFF / ON
+            </button>
+
+            <button class="reset"
+            onclick="resetSimulator()">
+            Reset
+            </button>
+        </div>
+    </div>
+
+    <!-- Module 2 -->
+    <div class="panel">
+        <h2>2. Voltage Pulse Simulation</h2>
+
+        <canvas id="pulseCanvas"
+        width="500"
+        height="300"></canvas>
+    </div>
+
+    <!-- Module 3 -->
+    <div class="panel">
+        <h2>3. Polarization Hysteresis (P-E Curve)</h2>
+
+        <canvas id="hysteresisChart"></canvas>
+    </div>
+
+    <!-- Module 4 -->
+    <div class="panel">
+        <h2>4. FeRAM Performance Statistics</h2>
+
+        <div class="stats">
+
+            <div class="stat-box">
+                <h3>Stored Bit</h3>
+                <p id="bitState">None</p>
+            </div>
+
+            <div class="stat-box">
+                <h3>Power Status</h3>
+                <p id="powerState">ON</p>
+            </div>
+
+            <div class="stat-box">
+                <h3>Write Cycles</h3>
+                <p id="writeCount">0</p>
+            </div>
+
+            <div class="stat-box">
+                <h3>Retention</h3>
+                <p>Non-Volatile</p>
+            </div>
+
+        </div>
+    </div>
+
+    <!-- Module 5 -->
+    <div class="panel">
+        <h2>5. FeRAM vs DRAM vs Flash</h2>
+
+        <canvas id="comparisonChart"></canvas>
+    </div>
+
+    <!-- Module 6 -->
+    <div class="panel">
+        <h2>6. Memory Retention Monitor</h2>
+
+        <canvas id="retentionCanvas"
+        width="500"
+        height="300"></canvas>
+    </div>
+
+</div>
+
+<div class="explanation">
+    <h2>Physics Explanation</h2>
+
+    <ul>
+        <li>
+        FeRAM stores binary information using
+        ferroelectric polarization.
+        </li>
+
+        <li>
+        +P Polarization = Binary 1
+        </li>
+
+        <li>
+        -P Polarization = Binary 0
+        </li>
+
+        <li>
+        Unlike DRAM, FeRAM retains memory
+        after power OFF.
+        </li>
+
+        <li>
+        The P-E hysteresis curve explains
+        switching behavior.
+        </li>
+    </ul>
+</div>
+
+<div class="footer">
+Physics Project — Advanced FeRAM Simulator
+</div>
+
+<script>
+
+let polarization = 0;
+let powerOn = true;
+let writeCycles = 0;
+
+const feramCanvas =
+document.getElementById("feramCanvas");
+
+const fctx =
+feramCanvas.getContext("2d");
+
+const pulseCanvas =
+document.getElementById("pulseCanvas");
+
+const pctx =
+pulseCanvas.getContext("2d");
+
+const retentionCanvas =
+document.getElementById("retentionCanvas");
+
+const rctx =
+retentionCanvas.getContext("2d");
+
+function drawFeramCell(){
+
+    fctx.clearRect(
+        0,
+        0,
+        feramCanvas.width,
+        feramCanvas.height
+    );
+
+    // capacitor plates
+    fctx.fillStyle="white";
+
+    fctx.fillRect(150,70,200,10);
+    fctx.fillRect(150,220,200,10);
+
+    // ferroelectric layer
+    fctx.fillStyle="#555";
+
+    fctx.fillRect(150,80,200,140);
+
+    fctx.fillStyle="cyan";
+    fctx.font="18px Arial";
+
+    fctx.fillText(
+        "Ferroelectric Material",
+        160,
+        155
+    );
+
+    if(polarization===1){
+
+        drawArrow(
+            fctx,
+            250,
+            200,
+            250,
+            100,
+            "lime"
+        );
+
+        fctx.fillStyle="lime";
+
+        fctx.fillText(
+            "+P (Bit 1)",
+            210,
+            260
+        );
+    }
+
+    else if(polarization===-1){
+
+        drawArrow(
+            fctx,
+            250,
+            100,
+            250,
+            200,
+            "red"
+        );
+
+        fctx.fillStyle="red";
+
+        fctx.fillText(
+            "-P (Bit 0)",
+            210,
+            260
+        );
+    }
+
+}
+function drawArrow(ctx,x1,y1,x2,y2,color){
+
+    ctx.strokeStyle=color;
+    ctx.fillStyle=color;
+    ctx.lineWidth=5;
+
+    ctx.beginPath();
+    ctx.moveTo(x1,y1);
+    ctx.lineTo(x2,y2);
+    ctx.stroke();
+
+    const angle =
+    Math.atan2(y2-y1,x2-x1);
+
+    ctx.beginPath();
+    ctx.moveTo(x2,y2);
+
+    ctx.lineTo(
+        x2-15*Math.cos(
+            angle-Math.PI/6
+        ),
+        y2-15*Math.sin(
+            angle-Math.PI/6
+        )
+    );
+
+    ctx.lineTo(
+        x2-15*Math.cos(
+            angle+Math.PI/6
+        ),
+        y2-15*Math.sin(
+            angle+Math.PI/6
+        )
+    );
+
+    ctx.closePath();
+    ctx.fill();
+}
+
+function animatePulse(type){
+
+    pctx.clearRect(
+        0,
+        0,
+        pulseCanvas.width,
+        pulseCanvas.height
+    );
+
+    pctx.strokeStyle="cyan";
+    pctx.lineWidth=3;
+
+    pctx.beginPath();
+
+    pctx.moveTo(50,150);
+
+    if(type===1){
+
+        pctx.lineTo(150,150);
+        pctx.lineTo(150,60);
+        pctx.lineTo(300,60);
+        pctx.lineTo(300,150);
+        pctx.lineTo(450,150);
+
+    }else{
+
+        pctx.lineTo(150,150);
+        pctx.lineTo(150,240);
+        pctx.lineTo(300,240);
+        pctx.lineTo(300,150);
+        pctx.lineTo(450,150);
+    }
+
+    pctx.stroke();
+
+    pctx.fillStyle="white";
+    pctx.font="18px Arial";
+
+    pctx.fillText(
+        "Voltage Pulse Simulation",
+        150,
+        40
+    );
+}
+
+function writeBit(bit){
+
+    if(!powerOn){
+
+        alert(
+            "Power OFF! Cannot Write."
+        );
+
+        return;
+    }
+
+    polarization =
+    bit===1 ? 1 : -1;
+
+    writeCycles++;
+
+    document
+    .getElementById("writeCount")
+    .innerText=
+    writeCycles;
+
+    document
+    .getElementById("bitState")
+    .innerText=
+    bit;
+
+    animatePulse(bit);
+
+    drawFeramCell();
+
+    updateRetention();
+}
+
+function readCell(){
+
+    if(polarization===1){
+
+        alert(
+            "Read Successful\nStored Bit = 1"
+        );
+
+    }else if(
+        polarization===-1
+    ){
+
+        alert(
+            "Read Successful\nStored Bit = 0"
+        );
+
+    }else{
+
+        alert(
+            "No Data Stored"
+        );
+    }
+}
+
+function togglePower(){
+
+    powerOn=!powerOn;
+
+    document
+    .getElementById("powerState")
+    .innerText=
+    powerOn ?
+    "ON":"OFF";
+
+    if(!powerOn){
+
+        alert(
+            "Power OFF\nMemory Retained!"
+        );
+
+    }else{
+
+        alert(
+            "Power ON"
+        );
+    }
+}
+
+function resetSimulator(){
+
+    polarization=0;
+    powerOn=true;
+    writeCycles=0;
+
+    document
+    .getElementById("bitState")
+    .innerText="None";
+
+    document
+    .getElementById("powerState")
+    .innerText="ON";
+
+    document
+    .getElementById("writeCount")
+    .innerText="0";
+
+    pctx.clearRect(
+        0,
+        0,
+        pulseCanvas.width,
+        pulseCanvas.height
+    );
+
+    drawFeramCell();
+
+    updateRetention();
+}
+
+function updateRetention(){
+
+    rctx.clearRect(
+        0,
+        0,
+        retentionCanvas.width,
+        retentionCanvas.height
+    );
+
+    rctx.fillStyle="white";
+
+    rctx.font=
+    "22px Arial";
+
+    rctx.fillText(
+        "Memory Retention Status",
+        130,
+        40
+    );
+
+    rctx.fillStyle=
+    polarization===1 ?
+    "lime":
+    polarization===-1 ?
+    "red":
+    "gray";
+
+    rctx.beginPath();
+
+    rctx.arc(
+        250,
+        160,
+        70,
+        0,
+        Math.PI*2
+    );
+
+    rctx.fill();
+
+    rctx.fillStyle=
+    "white";
+
+    rctx.font=
+    "28px Arial";
+
+    let state="EMPTY";
+
+    if(polarization===1){
+        state="BIT 1";
+    }
+
+    if(polarization===-1){
+        state="BIT 0";
+    }
+
+    rctx.fillText(
+        state,
+        210,
+        170
+    );
+
+    rctx.font=
+    "18px Arial";
+
+    rctx.fillText(
+        powerOn ?
+        "Power ON":
+        "Power OFF (Data Retained)",
+        150,
+        270
+    );
+}
+
+const hysteresisChart =
+new Chart(
+
+document.getElementById(
+"hysteresisChart"
+),
+
+{
+type:"line",
+
+data:{
+
+labels:[
+-5,-4,-3,-2,-1,
+0,1,2,3,4,5
+],
+
+datasets:[{
+
+label:
+"P-E Hysteresis Curve",
+
+data:[
+-4,-3.5,-3,
+-2,-1,
+0,1,2,
+3,3.5,4
+],
+
+borderColor:"cyan",
+
+tension:0.4
+}]
+},
+
+options:{
+
+plugins:{
+legend:{
+labels:{
+color:"white"
+}
+}
+},
+
+scales:{
+
+x:{
+ticks:{
+color:"white"
+}
+},
+
+y:{
+ticks:{
+color:"white"
+}
+}
+}
+}
+}
+);
+
+const comparisonChart =
+new Chart(
+
+document.getElementById(
+"comparisonChart"
+),
+
+{
+type:"bar",
+
+data:{
+
+labels:[
+"Speed",
+"Power Efficiency",
+"Endurance",
+"Retention"
+],
+
+datasets:[
+
+{
+label:"FeRAM",
+
+data:[
+95,
+90,
+98,
+95
+]
+},
+
+{
+label:"DRAM",
+
+data:[
+85,
+40,
+70,
+10
+]
+},
+
+{
+label:"Flash",
+
+data:[
+65,
+80,
+60,
+90
+]
+}
+
+]
+},
+
+options:{
+
+plugins:{
+legend:{
+labels:{
+color:"white"
+}
+}
+},
+
+scales:{
+
+x:{
+ticks:{
+color:"white"
+}
+},
+
+y:{
+ticks:{
+color:"white"
+}
+}
+}
+}
+}
+);
+
+drawFeramCell();
+updateRetention();
+
+</script>
+</body>
+</html>
